@@ -124,6 +124,7 @@ html, body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  background-color: var(--bg);
   background: radial-gradient(circle at 50% -10%, var(--bg-grad-top) 0%, var(--bg) 52%, var(--bg-deep) 100%);
   color: var(--paper);
   font-family: var(--font-sans);
@@ -139,6 +140,7 @@ html, body {
 /* ===== 全屏粒子画布 & 停电闪烁 & 雪人碎裂演出 ===== */
 .fx-canvas {
   position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
   inset: 0;
   pointer-events: none;
   z-index: 1;
@@ -166,9 +168,10 @@ body.fx-blackout-flicker {
 
 .shatter-overlay {
   position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
   inset: 0;
   z-index: 90;
-  background: rgba(8, 12, 18, 0.78);
+  background: rgba(8, 12, 18, 0.84);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -531,6 +534,7 @@ body.fx-blackout-flicker {
   background: var(--chip-bg);
   font-size: 12px;
   color: var(--paper-muted);
+  flex-shrink: 0;
 }
 
 .top-icon-btn {
@@ -548,6 +552,7 @@ body.fx-blackout-flicker {
 /* ===== 标题开场 ===== */
 .title-screen {
   position: relative;
+  min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   align-items: center;
@@ -673,6 +678,7 @@ body.fx-blackout-flicker {
 .game-app {
   display: flex;
   flex-direction: column;
+  min-height: 100vh;
   min-height: 100dvh;
 }
 
@@ -1193,11 +1199,13 @@ body.fx-blackout-flicker {
 
 html.in-game.paged-mode,
 html.in-game.paged-mode body {
+  height: 100vh;
   height: 100dvh;
   overflow: hidden;
 }
 
 html.in-game.paged-mode .game-app {
+  height: 100vh;
   height: 100dvh;
   overflow: hidden;
   display: flex;
@@ -1457,8 +1465,11 @@ html.in-game.paged-mode .scroll-top-btn {
 .side-panel {
   border-left: 1px solid var(--line);
   background: var(--surface);
+  background-color: var(--surface);
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  height: calc(100vh - 76px);
   height: calc(100dvh - 76px);
   position: sticky;
   top: 76px;
@@ -1469,6 +1480,8 @@ html.in-game.paged-mode .scroll-top-btn {
   align-items: center;
   justify-content: space-between;
   padding: 12px 14px 8px;
+  background-color: var(--surface);
+  flex-shrink: 0;
 }
 
 .panel-head-title {
@@ -1503,6 +1516,8 @@ html.in-game.paged-mode .scroll-top-btn {
   gap: 4px;
   padding: 0 8px 10px;
   border-bottom: 1px solid var(--line);
+  background-color: var(--surface);
+  flex-shrink: 0;
 }
 
 .ptab {
@@ -1530,13 +1545,16 @@ html.in-game.paged-mode .scroll-top-btn {
 }
 
 .panel-content {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background-color: var(--surface);
   padding: 12px;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 10px;
-  align-content: start;
 }
 
 .info-card {
@@ -1544,6 +1562,7 @@ html.in-game.paged-mode .scroll-top-btn {
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 11px 12px;
+  flex-shrink: 0;
 }
 
 .info-card.key-clue {
@@ -1669,6 +1688,7 @@ html.in-game.paged-mode .scroll-top-btn {
   gap: 8px;
   position: relative;
   padding-left: 12px;
+  flex-shrink: 0;
 }
 
 .timeline-list::before {
@@ -1730,6 +1750,7 @@ html.in-game.paged-mode .scroll-top-btn {
   font-family: var(--font-serif);
   font-size: 14px;
   line-height: 1.65;
+  flex-shrink: 0;
 }
 
 .rhyme-line.done {
@@ -1750,6 +1771,7 @@ html.in-game.paged-mode .scroll-top-btn {
 /* ===== 模态框与阅读设置底部弹层 ===== */
 .modal-backdrop {
   position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
   inset: 0;
   z-index: 60;
   background: var(--backdrop);
@@ -2123,6 +2145,16 @@ html.in-game.paged-mode .scroll-top-btn {
 
   .top-bar {
     padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
+    background: var(--bg);
+    background-color: var(--bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .shatter-overlay,
+  .lightbox-modal {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   .top-title-row {
@@ -2193,9 +2225,10 @@ html.in-game.paged-mode .scroll-top-btn {
     bottom: 0;
     z-index: 35;
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-    background: var(--dock-bg);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: var(--surface);
+    background-color: var(--surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     border-top: 1px solid var(--line);
   }
 
@@ -2259,40 +2292,41 @@ html.in-game.paged-mode .scroll-top-btn {
   }
 
   .panel-backdrop {
-    display: block;
+    display: none;
     position: fixed;
+    top: 0; right: 0; bottom: 0; left: 0;
     inset: 0;
     z-index: 40;
     background: var(--backdrop);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s ease;
   }
 
   .panel-backdrop.open {
-    opacity: 1;
-    pointer-events: auto;
+    display: block;
   }
 
   .side-panel {
+    display: none;
     position: fixed;
     top: 0;
     right: 0;
     bottom: 0;
-    z-index: 50;
+    left: auto;
+    z-index: 55;
     width: min(89vw, 360px);
+    height: 100%;
+    height: 100vh;
     height: 100dvh;
+    background: var(--surface);
+    background-color: var(--surface);
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
     border-left: 1px solid var(--line-strong);
     box-shadow: -12px 0 36px rgba(0, 0, 0, 0.45);
-    transform: translateX(102%);
-    visibility: hidden;
-    transition: transform 0.22s ease, visibility 0.22s ease;
+    transform: none;
+    visibility: visible;
   }
 
   .side-panel.open {
-    transform: translateX(0);
-    visibility: visible;
+    display: flex;
   }
 }
