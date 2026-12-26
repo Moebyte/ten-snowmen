@@ -62,6 +62,37 @@ test('presentClue delivers hit reactions, updates trust once, and provides defau
   assert.equal(miss.isHit, false);
 });
 
+test('early-game clues elicit bespoke reactions and consecutive misses never repeat verbatim', () => {
+  const engine = new GameEngine(STORY);
+  engine.start();
+  engine.addClue(CLUES.INVITATION, '');
+  engine.addClue(CLUES.STORM_FORECAST, '');
+  engine.addClue(CLUES.RHYME, '');
+
+  for (const gid of ['zhao', 'gu', 'fu', 'lu']) {
+    for (const clue of [CLUES.INVITATION, CLUES.STORM_FORECAST, CLUES.RHYME]) {
+      assert.equal(engine.hasPresentedHit(gid, clue), false);
+      const res = engine.presentClue(gid, clue);
+      assert.equal(res.ok, true);
+      assert.equal(res.isHit, true, `Expected bespoke hit for ${gid} with ${clue}`);
+      assert.equal(engine.hasPresentedHit(gid, clue), true);
+    }
+  }
+
+  // Consecutive non-hit clues on zhao must never return the exact same fallback string
+  engine.addClue(CLUES.MILK_GLASS, '');
+  engine.addClue(CLUES.CONFESSION_BOTTLE, '');
+  engine.addClue(CLUES.RETURNED_GUN, '');
+  const m1 = engine.presentClue('zhao', CLUES.MILK_GLASS);
+  const m2 = engine.presentClue('zhao', CLUES.CONFESSION_BOTTLE);
+  const m3 = engine.presentClue('zhao', CLUES.RETURNED_GUN);
+  assert.equal(m1.isHit, false);
+  assert.equal(m2.isHit, false);
+  assert.notEqual(m1.text, m2.text, 'Consecutive miss replies must differ');
+  assert.notEqual(m2.text, m3.text, 'Consecutive miss replies must differ');
+  assert.ok(m1.text.includes(CLUES.MILK_GLASS), 'Fallback reply should reference clue name');
+});
+
 test('3 manual save slots save, list, load, and delete cleanly', () => {
   const storage = createMemoryStorage();
   const engine = new GameEngine(STORY);

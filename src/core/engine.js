@@ -297,6 +297,7 @@ export class GameEngine {
     this.saveKey = options.saveKey || DEFAULT_SAVE_KEY;
     this.endingsKey = options.endingsKey || DEFAULT_ENDINGS_KEY;
     this._listeners = new Map();
+    this._lastMissIdxByGuest = {};
     this.state = freshState();
     this.initGuests();
   }
@@ -481,6 +482,11 @@ export class GameEngine {
     return next;
   }
 
+  hasPresentedHit(guestId, clueName) {
+    if (!guestId || !clueName) return false;
+    return Boolean(this.getFlag(`__presented_${guestId}_${clueName}`));
+  }
+
   presentClue(guestId, clueName) {
     if (!guestId || !clueName) return { ok: false, isHit: false, text: '请先选择质询对象和证物。' };
     if (!this.hasClue(clueName)) {
@@ -492,12 +498,26 @@ export class GameEngine {
     const guestName = guestDef?.name || guestId;
 
     if (!reaction) {
+      let text;
+      const pool = Array.isArray(profile.defaultReplies) ? profile.defaultReplies : [];
+      if (pool.length > 0) {
+        let sum = 0;
+        for (let i = 0; i < clueName.length; i++) sum += clueName.charCodeAt(i);
+        let idx = sum % pool.length;
+        if (pool.length > 1 && this._lastMissIdxByGuest[guestId] === idx) {
+          idx = (idx + 1) % pool.length;
+        }
+        this._lastMissIdxByGuest[guestId] = idx;
+        text = pool[idx].replace(/\{clue\}/g, clueName);
+      } else {
+        text = (profile.defaultReply || `${guestName}扫了一眼「{clue}」，神情没有明显变化：「这东西跟我有什么干系？」`).replace(/\{clue\}/g, clueName);
+      }
       return {
         ok: true,
         isHit: false,
         guestId,
         clueName,
-        text: profile.defaultReply || `${guestName}扫了一眼「${clueName}」，神情没有明显变化：「这东西跟我有什么干系？」`,
+        text,
       };
     }
 

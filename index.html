@@ -74,6 +74,13 @@
       </div>
       <div class="reader-settings-body">
         <div class="rs-group">
+          <div class="rs-label">阅读方式 <span class="rs-val">手机推荐单屏翻页</span></div>
+          <div class="rs-row cols-2">
+            <button type="button" class="rs-chip" data-rmode="paged">翻页（单屏不滚）</button>
+            <button type="button" class="rs-chip" data-rmode="scroll">上下滚动</button>
+          </div>
+        </div>
+        <div class="rs-group">
           <div class="rs-label">护眼主题</div>
           <div class="rs-row cols-3">
             <button type="button" class="rs-theme-btn theme-night" data-rtheme="night">
@@ -160,19 +167,31 @@
     <div class="game-body">
       <main id="story-stage" class="story-stage">
         <article id="scene-card" class="scene-card">
-          <div id="scene-illust-wrap" class="scene-illust-wrap hidden" role="button" tabindex="0" aria-label="点击放大查看场景插画">
-            <img id="scene-illust" class="scene-illust" alt="场景插画" />
-            <div class="scene-illust-shade" aria-hidden="true"></div>
-            <span class="illust-zoom-hint" aria-hidden="true">查看大图</span>
+          <div id="scene-page-viewport" class="scene-page-viewport">
+            <div id="scene-illust-wrap" class="scene-illust-wrap hidden" role="button" tabindex="0" aria-label="点击放大查看场景插画">
+              <img id="scene-illust" class="scene-illust" alt="场景插画" />
+              <div class="scene-illust-shade" aria-hidden="true"></div>
+              <span class="illust-zoom-hint" aria-hidden="true">查看大图</span>
+            </div>
+            <div class="scene-inner">
+              <div id="scene-header-block" class="scene-header-block">
+                <div id="scene-act-label" class="scene-act-label hidden"></div>
+                <div id="scene-banner" class="scene-banner hidden"></div>
+                <h2 id="scene-title" class="scene-title"></h2>
+              </div>
+              <div id="scene-text" class="scene-text"></div>
+              <div id="scene-actions" class="scene-actions">
+                <div id="action-page-kicker" class="action-page-kicker hidden">抉择时刻</div>
+                <div id="present-box" class="present-box hidden"></div>
+                <div id="choice-list" class="choice-list"></div>
+                <div id="ending-card" class="ending-card hidden"></div>
+              </div>
+            </div>
           </div>
-          <div class="scene-inner">
-            <div id="scene-act-label" class="scene-act-label hidden"></div>
-            <div id="scene-banner" class="scene-banner hidden"></div>
-            <h2 id="scene-title" class="scene-title"></h2>
-            <div id="scene-text" class="scene-text"></div>
-            <div id="present-box" class="present-box hidden"></div>
-            <div id="choice-list" class="choice-list"></div>
-            <div id="ending-card" class="ending-card hidden"></div>
+          <div id="page-nav" class="page-nav hidden" aria-label="翻页控制">
+            <button type="button" id="btn-page-prev" class="page-btn" aria-label="上一页">‹ 上一页</button>
+            <span id="page-indicator" class="page-indicator">1 / 1</span>
+            <button type="button" id="btn-page-next" class="page-btn primary" aria-label="下一页">下一页 ›</button>
           </div>
         </article>
       </main>

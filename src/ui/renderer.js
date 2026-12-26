@@ -12,23 +12,48 @@ import {
 } from './art.js';
 import { AtmosphereFX } from './fx.js';
 
-function renderRichText(raw) {
+function splitTextIntoBlocks(raw) {
   const escaped = escapeHtml(raw || '');
   const withBold = escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   const withItalic = withBold.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-  return withItalic
-    .split(/\n{2,}/)
-    .map((block) => {
-      const lines = block.split('\n');
-      if (lines.every(l => l.trim().startsWith('&gt;'))) {
-        const inner = lines.map(l => l.replace(/^\s*&gt;\s?/, '')).join('<br />');
-        return `<blockquote>${inner}</blockquote>`;
+  const blocks = [];
+  withItalic.split(/\n{2,}/).forEach((block) => {
+    const lines = block.split('\n');
+    if (lines.every(l => l.trim().startsWith('&gt;'))) {
+      const inner = lines.map(l => l.replace(/^\s*&gt;\s?/, '')).join('<br />');
+      blocks.push(`<blockquote>${inner}</blockquote>`);
+      return;
+    }
+    const trimmed = lines[0]?.trim() || '';
+    const isDialogue = trimmed.startsWith('「') || trimmed.startsWith('“');
+    const cls = isDialogue ? 'p-dialogue' : 'p-narr';
+    const joined = lines.join('<br />');
+    if (joined.length <= 210 || lines.length > 1) {
+      blocks.push(`<p class="${cls}">${joined}</p>`);
+      return;
+    }
+    // 单段超长中文段落按句末标点柔切，确保任何字号都能完整放进单屏页
+    const sentences = joined.match(/[^。！？…”」]+[。！？…”」]+|[^。！？…”」]+$/g) || [joined];
+    let buf = '';
+    let first = true;
+    for (const s of sentences) {
+      if (buf && (buf.length + s.length) > 155) {
+        blocks.push(`<p class="${cls}${first ? '' : ' p-cont'}">${buf}</p>`);
+        buf = s;
+        first = false;
+      } else {
+        buf += s;
       }
-      const trimmed = lines[0]?.trim() || '';
-      const cls = trimmed.startsWith('「') || trimmed.startsWith('“') ? 'p-dialogue' : 'p-narr';
-      return `<p class="${cls}">${lines.join('<br />')}</p>`;
-    })
-    .join('');
+    }
+    if (buf) {
+      blocks.push(`<p class="${cls}${first ? '' : ' p-cont'}">${buf}</p>`);
+    }
+  });
+  return blocks;
+}
+
+function renderRichText(raw) {
+  return splitTextIntoBlocks(raw).join('');
 }
 
 const STATUS_LABEL = {
@@ -58,6 +83,7 @@ const DEFAULT_PREFS = {
   fontFamily: 'serif',
   lineHeightIdx: 1,
   indent: false,
+  readingMode: null, // null = 自动（手机单屏翻页 / 桌面上下滚动）
 };
 
 export class GameRenderer {
@@ -73,6 +99,12 @@ export class GameRenderer {
     this.presentClueName = '';
     this.lastPresentReply = null;
     this.currentIllustKey = '';
+    this.isInGame = false;
+    this.currentView = null;
+    this.pages = [];
+    this.pageIndex = 0;
+    this._resizeTimer = null;
+    this._touchStart = null;
 
     this.fx = new AtmosphereFX(
       document.getElementById('fx-canvas'),
@@ -120,6 +152,14 @@ export class GameRenderer {
       tabDedCount: document.getElementById('tab-ded-count'),
       sceneIllustWrap: document.getElementById('scene-illust-wrap'),
       sceneIllust: document.getElementById('scene-illust'),
+      scenePageViewport: document.getElementById('scene-page-viewport'),
+      sceneHeaderBlock: document.getElementById('scene-header-block'),
+      sceneActions: document.getElementById('scene-actions'),
+      actionPageKicker: document.getElementById('action-page-kicker'),
+      pageNav: document.getElementById('page-nav'),
+      btnPagePrev: document.getElementById('btn-page-prev'),
+      btnPageNext: document.getElementById('btn-page-next'),
+      pageIndicator: document.getElementById('page-indicator'),
       lightboxModal: document.getElementById('lightbox-modal'),
       lightboxImg: document.getElementById('lightbox-img'),
       lightboxCaption: document.getElementById('lightbox-caption'),
@@ -168,10 +208,26 @@ export class GameRenderer {
         fontFamily: parsed.fontFamily === 'sans' ? 'sans' : 'serif',
         lineHeightIdx: Number.isInteger(parsed.lineHeightIdx) && parsed.lineHeightIdx >= 0 && parsed.lineHeightIdx < LINE_HEIGHTS.length ? parsed.lineHeightIdx : 1,
         indent: Boolean(parsed.indent),
+        readingMode: parsed.readingMode === 'paged' || parsed.readingMode === 'scroll' ? parsed.readingMode : null,
       };
     } catch {
       return { ...DEFAULT_PREFS };
     }
+  }
+
+  getEffectiveReadingMode() {
+    if (this.prefs.readingMode === 'paged' || this.prefs.readingMode === 'scroll') {
+      return this.prefs.readingMode;
+    }
+    return window.innerWidth <= 959 ? 'paged' : 'scroll';
+  }
+
+  syncLayoutModeClass() {
+    const root = document.documentElement;
+    const mode = this.getEffectiveReadingMode();
+    root.classList.toggle('in-game', this.isInGame);
+    root.classList.toggle('paged-mode', this.isInGame && mode === 'paged');
+    document.querySelectorAll('[data-rmode]').forEach(b => b.classList.toggle('active', b.dataset.rmode === mode));
   }
 
   applyReaderPrefs() {
@@ -185,6 +241,7 @@ export class GameRenderer {
     root.style.setProperty('--reading-lh', String(lh));
     root.style.setProperty('--reading-font', FONT_FAMILIES[p.fontFamily] || FONT_FAMILIES.serif);
     this.fx.setTheme(p.theme);
+    this.syncLayoutModeClass();
 
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute('content', THEME_META_COLORS[p.theme] || '#0f1722');
@@ -200,6 +257,10 @@ export class GameRenderer {
       localStorage.setItem(READER_PREFS_KEY, JSON.stringify(p));
     } catch {
       // ignore
+    }
+
+    if (this.isInGame && this.currentView) {
+      this.repaginateKeepingProgress();
     }
   }
 
@@ -247,6 +308,47 @@ export class GameRenderer {
       if (e.target === this.els.readerModal) this.els.readerModal.classList.add('hidden');
     });
 
+    document.querySelectorAll('[data-rmode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.prefs.readingMode = btn.dataset.rmode;
+        this.applyReaderPrefs();
+        this.toast(btn.dataset.rmode === 'paged' ? '已切换：单屏翻页模式' : '已切换：上下滚动模式');
+      });
+    });
+
+    this.els.btnPagePrev?.addEventListener('click', () => this.turnPage(-1));
+    this.els.btnPageNext?.addEventListener('click', () => this.turnPage(1));
+
+    this.els.scenePageViewport?.addEventListener('touchstart', (e) => {
+      if (this.getEffectiveReadingMode() !== 'paged' || !this.isInGame) return;
+      if (e.target.closest('button, a, input, select, .present-box, .ending-card, .modal-backdrop, .side-panel')) return;
+      const t = e.touches[0];
+      if (!t) return;
+      this._touchStart = { x: t.clientX, y: t.clientY, time: Date.now() };
+    }, { passive: true });
+
+    this.els.scenePageViewport?.addEventListener('touchend', (e) => {
+      if (!this._touchStart || this.getEffectiveReadingMode() !== 'paged' || !this.isInGame) return;
+      const start = this._touchStart;
+      this._touchStart = null;
+      const t = e.changedTouches[0];
+      if (!t) return;
+      const dx = t.clientX - start.x;
+      const dy = t.clientY - start.y;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4 && (Date.now() - start.time) < 700) {
+        this.turnPage(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+
+    window.addEventListener('resize', () => {
+      clearTimeout(this._resizeTimer);
+      this._resizeTimer = setTimeout(() => {
+        if (!this.isInGame) return;
+        this.syncLayoutModeClass();
+        if (this.currentView) this.repaginateKeepingProgress();
+      }, 180);
+    });
+
     document.querySelectorAll('[data-rtheme]').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.prefs.theme = btn.dataset.rtheme;
@@ -285,6 +387,8 @@ export class GameRenderer {
       this.engine.saveToStorage();
       this.syncTitleScreen();
       this.fx.setWeather('大雪初降', 'ch1_open');
+      this.isInGame = false;
+      this.syncLayoutModeClass();
       this.els.gameApp.classList.add('hidden');
       this.els.titleScreen.classList.remove('hidden');
     });
@@ -377,6 +481,16 @@ export class GameRenderer {
         this.els.saveModal?.classList.add('hidden');
         this.els.readerModal?.classList.add('hidden');
         this.fx.hideShatter();
+        return;
+      }
+      if (
+        this.isInGame &&
+        this.getEffectiveReadingMode() === 'paged' &&
+        !this.hasBlockingOverlay() &&
+        !e.target.closest('input, textarea, select')
+      ) {
+        if (e.key === 'ArrowRight') this.turnPage(1);
+        else if (e.key === 'ArrowLeft') this.turnPage(-1);
       }
     });
 
@@ -456,11 +570,24 @@ export class GameRenderer {
     }
   }
 
+  hasBlockingOverlay() {
+    const ids = ['gallery-modal', 'save-modal', 'reader-modal', 'lightbox-modal', 'shatter-overlay'];
+    if (ids.some(id => !document.getElementById(id)?.classList.contains('hidden'))) return true;
+    return Boolean(this.els.sidePanel?.classList.contains('open') && window.innerWidth <= 959);
+  }
+
   showGame() {
     this.els.titleScreen.classList.add('hidden');
     this.els.gameApp.classList.remove('hidden');
+    this.isInGame = true;
+    this.syncLayoutModeClass();
     this.renderHud();
     this.renderPanel();
+    if (this.currentView) {
+      this.pageIndex = 0;
+      this.buildPagesForCurrentScene();
+      this.renderCurrentPage(false);
+    }
   }
 
   openLightbox(src, caption = '') {
@@ -545,6 +672,7 @@ export class GameRenderer {
 
   renderScene(view) {
     if (!view) return;
+    this.currentView = view;
 
     const imgKey = getSceneImageKey(view.id, view.chapter);
     if (this.els.sceneIllustWrap && this.els.sceneIllust) {
@@ -572,8 +700,6 @@ export class GameRenderer {
     }
 
     this.els.sceneTitle.textContent = view.title;
-    this.els.sceneText.innerHTML = renderRichText(view.text);
-
     this.renderPresentBox(view);
 
     this.els.choiceList.innerHTML = '';
@@ -593,6 +719,212 @@ export class GameRenderer {
       });
     } else {
       this.renderEndingCard(view);
+    }
+
+    this.pageIndex = 0;
+    this.buildPagesForCurrentScene();
+    this.renderCurrentPage(false);
+  }
+
+  repaginateKeepingProgress() {
+    if (!this.currentView) return;
+    const prevTotal = Math.max(1, this.pages.length);
+    const ratio = prevTotal > 1 ? this.pageIndex / (prevTotal - 1) : 0;
+    this.buildPagesForCurrentScene();
+    if (this.getEffectiveReadingMode() === 'paged' && this.pages.length > 1) {
+      this.pageIndex = Math.max(0, Math.min(this.pages.length - 1, Math.round(ratio * (this.pages.length - 1))));
+    } else {
+      this.pageIndex = 0;
+    }
+    this.renderCurrentPage(false);
+  }
+
+  turnPage(delta) {
+    if (this.getEffectiveReadingMode() !== 'paged' || !this.pages.length) return;
+    const next = Math.max(0, Math.min(this.pages.length - 1, this.pageIndex + delta));
+    if (next === this.pageIndex) return;
+    this.pageIndex = next;
+    this.renderCurrentPage(true, delta < 0 ? 'prev' : 'next');
+  }
+
+  buildPagesForCurrentScene() {
+    const view = this.currentView;
+    if (!view) {
+      this.pages = [];
+      return;
+    }
+    const blocks = splitTextIntoBlocks(view.text);
+    const mode = this.getEffectiveReadingMode();
+    if (mode !== 'paged' || !this.els.scenePageViewport || !this.isInGame) {
+      this.pages = [{ hasHeader: true, blocks, hasActions: true }];
+      return;
+    }
+
+    const viewport = this.els.scenePageViewport;
+    const vpH = viewport.clientHeight;
+    const inner = viewport.querySelector('.scene-inner');
+    if (vpH < 120 || !inner) {
+      this.pages = [{ hasHeader: true, blocks, hasActions: true }];
+      return;
+    }
+
+    const innerCs = getComputedStyle(inner);
+    const padX = (parseFloat(innerCs.paddingLeft) || 16) + (parseFloat(innerCs.paddingRight) || 16);
+    const padY = (parseFloat(innerCs.paddingTop) || 12) + (parseFloat(innerCs.paddingBottom) || 8);
+    const availH = Math.max(220, vpH - padY - 12);
+    const contentW = Math.max(180, viewport.clientWidth - padX);
+
+    // 测量插画 + 标题头实际高度
+    const prevHeaderDisplay = this.els.sceneHeaderBlock?.style.display || '';
+    const prevIllustDisplay = this.els.sceneIllustWrap?.style.display || '';
+    if (this.els.sceneHeaderBlock) this.els.sceneHeaderBlock.style.display = '';
+    if (this.els.sceneIllustWrap) this.els.sceneIllustWrap.style.display = '';
+    const illustH = this.els.sceneIllustWrap && !this.els.sceneIllustWrap.classList.contains('hidden')
+      ? this.els.sceneIllustWrap.getBoundingClientRect().height
+      : 0;
+    const headerH = this.els.sceneHeaderBlock
+      ? this.els.sceneHeaderBlock.getBoundingClientRect().height
+      : 0;
+    if (this.els.sceneHeaderBlock) this.els.sceneHeaderBlock.style.display = prevHeaderDisplay;
+    if (this.els.sceneIllustWrap) this.els.sceneIllustWrap.style.display = prevIllustDisplay;
+
+    // 测量行动区高度（仅用于判定能否和末页正文同屏）
+    let actionsH = 0;
+    if (this.els.sceneActions) {
+      const prevActDisplay = this.els.sceneActions.style.display || '';
+      const prevKickerHidden = this.els.actionPageKicker?.classList.contains('hidden');
+      this.els.actionPageKicker?.classList.add('hidden');
+      this.els.sceneActions.style.display = '';
+      actionsH = this.els.sceneActions.getBoundingClientRect().height;
+      this.els.sceneActions.style.display = prevActDisplay;
+      if (!prevKickerHidden) this.els.actionPageKicker?.classList.remove('hidden');
+    }
+
+    // 使用与 .scene-text 完全一致的排版度量容器
+    const probe = document.createElement('div');
+    probe.className = 'scene-text';
+    probe.style.cssText = `position:fixed;left:-9999px;top:0;width:${contentW}px;visibility:hidden;pointer-events:none;z-index:-1;`;
+    document.body.appendChild(probe);
+
+    const measureBlocksH = (list) => {
+      if (!list.length) return 0;
+      probe.innerHTML = list.join('');
+      return probe.getBoundingClientRect().height;
+    };
+
+    const pages = [];
+    let curPage = { hasHeader: true, blocks: [], hasActions: false };
+    let curAvail = Math.max(0, vpH - illustH - padY - 12);
+    let curUsed = headerH;
+
+    for (const blk of blocks) {
+      const trial = [...curPage.blocks, blk];
+      const nextH = (curPage.hasHeader ? headerH : 0) + measureBlocksH(trial);
+      if (curPage.blocks.length === 0) {
+        if (curPage.hasHeader && nextH > curAvail) {
+          // 标题+插画占满首屏时，首屏单独展示封面插画与标题引子
+          pages.push(curPage);
+          curPage = { hasHeader: false, blocks: [blk], hasActions: false };
+          curAvail = availH;
+          curUsed = measureBlocksH([blk]);
+        } else {
+          curPage.blocks.push(blk);
+          curUsed = nextH;
+        }
+      } else if (nextH <= curAvail) {
+        curPage.blocks.push(blk);
+        curUsed = nextH;
+      } else {
+        pages.push(curPage);
+        curPage = { hasHeader: false, blocks: [blk], hasActions: false };
+        curAvail = availH;
+        curUsed = measureBlocksH([blk]);
+      }
+    }
+    pages.push(curPage);
+    probe.remove();
+
+    const last = pages[pages.length - 1];
+    if (!view.isEnding && last && (curUsed + actionsH + 14 <= curAvail)) {
+      last.hasActions = true;
+    } else {
+      pages.push({ hasHeader: false, blocks: [], hasActions: true });
+    }
+
+    this.pages = pages;
+  }
+
+  renderCurrentPage(animate = false, dir = 'next') {
+    const view = this.currentView;
+    if (!view) return;
+    const mode = this.getEffectiveReadingMode();
+    if (mode !== 'paged') {
+      if (this.els.sceneIllustWrap) this.els.sceneIllustWrap.style.display = '';
+      if (this.els.sceneHeaderBlock) this.els.sceneHeaderBlock.style.display = '';
+      if (this.els.sceneText) {
+        this.els.sceneText.style.display = '';
+        this.els.sceneText.innerHTML = renderRichText(view.text);
+      }
+      if (this.els.sceneActions) this.els.sceneActions.style.display = '';
+      this.els.actionPageKicker?.classList.add('hidden');
+      this.els.pageNav?.classList.add('hidden');
+      return;
+    }
+
+    if (!this.pages.length) {
+      this.pages = [{ hasHeader: true, blocks: splitTextIntoBlocks(view.text), hasActions: true }];
+    }
+    this.pageIndex = Math.max(0, Math.min(this.pages.length - 1, this.pageIndex));
+    const page = this.pages[this.pageIndex];
+    const total = this.pages.length;
+
+    if (this.els.sceneIllustWrap) {
+      this.els.sceneIllustWrap.style.display = page.hasHeader ? '' : 'none';
+    }
+    if (this.els.sceneHeaderBlock) {
+      this.els.sceneHeaderBlock.style.display = page.hasHeader ? '' : 'none';
+    }
+    if (this.els.sceneText) {
+      if (page.blocks.length > 0) {
+        this.els.sceneText.style.display = '';
+        this.els.sceneText.innerHTML = page.blocks.join('');
+      } else {
+        this.els.sceneText.style.display = 'none';
+        this.els.sceneText.innerHTML = '';
+      }
+    }
+    if (this.els.sceneActions) {
+      this.els.sceneActions.style.display = page.hasActions ? '' : 'none';
+      if (page.hasActions) this.els.sceneActions.scrollTop = 0;
+    }
+    if (this.els.actionPageKicker) {
+      const showKicker = page.hasActions && page.blocks.length === 0;
+      this.els.actionPageKicker.textContent = view.isEnding ? '本章结局' : '抉择时刻';
+      this.els.actionPageKicker.classList.toggle('hidden', !showKicker);
+    }
+
+    if (this.els.pageNav) {
+      this.els.pageNav.classList.remove('hidden');
+    }
+    if (this.els.pageIndicator) {
+      this.els.pageIndicator.textContent = `${this.pageIndex + 1} / ${total}`;
+    }
+    if (this.els.btnPagePrev) {
+      this.els.btnPagePrev.disabled = this.pageIndex <= 0;
+    }
+    if (this.els.btnPageNext) {
+      const isLast = this.pageIndex >= total - 1;
+      this.els.btnPageNext.disabled = isLast;
+      this.els.btnPageNext.textContent = isLast
+        ? (view.isEnding ? '结局已达' : '请选择行动')
+        : '下一页 ›';
+    }
+
+    if (animate && this.els.scenePageViewport) {
+      const vp = this.els.scenePageViewport;
+      vp.classList.remove('page-flip-anim', 'page-flip-anim-prev');
+      void vp.offsetWidth;
+      vp.classList.add(dir === 'prev' ? 'page-flip-anim-prev' : 'page-flip-anim');
     }
   }
 
@@ -648,9 +980,12 @@ export class GameRenderer {
         <div>
           <div class="present-label">选择出示的证物</div>
           <div class="present-chips">
-            ${clues.map(c => `
-              <button type="button" class="present-chip${c.name === this.presentClueName ? ' active' : ''}" data-pc="${escapeHtml(c.name)}">${escapeHtml(c.name)}</button>
-            `).join('')}
+            ${clues.map((c) => {
+              const hitDone = this.engine.hasPresentedHit(this.presentTargetId, c.name);
+              const cls = `present-chip${c.name === this.presentClueName ? ' active' : ''}${hitDone ? ' hit-done' : ''}`;
+              const mark = hitDone ? `<span class="present-check" title="已问出关键反应">${UI_ICONS.check}</span>` : '';
+              return `<button type="button" class="${cls}" data-pc="${escapeHtml(c.name)}">${mark}<span>${escapeHtml(c.name)}</span></button>`;
+            }).join('')}
           </div>
         </div>
         <button type="button" class="ded-submit" id="btn-do-present">出示该证物</button>
