@@ -275,12 +275,18 @@ export class GameRenderer {
     });
 
     this.els.btnContinue?.addEventListener('click', () => {
-      if (this.engine.state.currentScene) {
+      const view = this.engine.getCurrentView();
+      if (!view) {
+        this.engine.start();
         this.showGame();
-        this.renderScene(this.engine.getCurrentView());
-        this.renderHud();
-        this.renderPanel();
+        return;
       }
+      this.fx.setWeather(view.weather, view.id);
+      this.showGame();
+      this.renderScene(view);
+      this.renderHud();
+      this.renderPanel();
+      window.scrollTo(0, 0);
     });
 
     this.els.btnTitleSaves?.addEventListener('click', () => {
@@ -581,6 +587,9 @@ export class GameRenderer {
   }
 
   showGame() {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
     this.els.titleScreen.classList.add('hidden');
     this.els.gameApp.classList.remove('hidden');
     this.isInGame = true;
@@ -592,6 +601,13 @@ export class GameRenderer {
       this.buildPagesForCurrentScene();
       this.renderCurrentPage(false);
     }
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => {
+      if (this.isInGame && this.currentView) {
+        this.buildPagesForCurrentScene();
+        this.renderCurrentPage(false);
+      }
+    });
   }
 
   openLightbox(src, caption = '') {
