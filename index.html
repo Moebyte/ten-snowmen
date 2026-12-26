@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="night">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1722" />
+  <title>十雪人 · 1999跨年夜（十六章完整长篇版）</title>
+  <link rel="stylesheet" href="src/styles.css" />
+</head>
+<body>
+  <!-- 全屏轻量天气粒子画布 -->
+  <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- 雪人碎裂戏剧过场 -->
+  <div id="shatter-overlay" class="shatter-overlay hidden" aria-live="polite"></div>
+
+  <!-- 标题开场画面 -->
+  <section id="title-screen" class="title-screen" aria-label="游戏标题画面">
+    <div class="title-card">
+      <div class="title-cover-wrap">
+        <img id="title-cover-img" class="title-cover-img" alt="十方馆雪夜插画" />
+        <div class="title-cover-vignette" aria-hidden="true"></div>
+      </div>
+      <div class="title-body">
+        <div class="title-era">1999 · 12 · 31 — 2000 · 01 · 06</div>
+        <h1 class="title-main">十雪人</h1>
+        <div class="title-sub">十方馆跨年夜 · 十六章完整原著节奏推理实录</div>
+        <div id="title-snowmen-svg" class="title-snowmen" aria-hidden="true"></div>
+        <p class="title-lead">
+          十封落款「温无有」的烫金请柬，十段被大雪掩埋的旧罪，<br />
+          一排静静立在黑色大理石壁炉台上的白瓷雪人。<br />
+          十六章原著节奏 · 十人自辩 · 证物对质 · 圆桌辩论 · 零剧透推理。
+        </p>
+        <div class="title-actions">
+          <button id="btn-start-new" class="btn-amber">踏入雪山公馆（开始新局）</button>
+          <button id="btn-continue" class="btn-ghost hidden">继续上次档案</button>
+          <button id="btn-title-saves" class="btn-ghost">手动存档槽（读取 / 管理）</button>
+          <button id="btn-open-gallery" class="btn-ghost">结局图鉴 <span id="title-gallery-count">0/5</span></button>
+        </div>
+        <div class="title-note">完整原著节奏重演 × IF 改命线 · 原创插画与护眼排版</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 结局图鉴弹层 -->
+  <div id="gallery-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gallery-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="gallery-title">结局图鉴</h2>
+        <button id="btn-close-gallery" class="icon-close" aria-label="关闭图鉴" data-icon="close"></button>
+      </div>
+      <div id="gallery-list" class="gallery-list"></div>
+    </div>
+  </div>
+
+  <!-- 手动存档槽弹层 -->
+  <div id="save-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="save-modal-title">档案与手动存档</h2>
+        <button id="btn-close-saves" class="icon-close" aria-label="关闭存档窗口" data-icon="close"></button>
+      </div>
+      <div id="save-slot-list" class="save-slot-list"></div>
+    </div>
+  </div>
+
+  <!-- 阅读设置弹层（Aa） -->
+  <div id="reader-modal" class="modal-backdrop sheet-mode hidden" role="dialog" aria-modal="true" aria-labelledby="reader-modal-title">
+    <div class="modal-box reader-sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-head">
+        <h2 id="reader-modal-title">阅读设置</h2>
+        <button id="btn-close-reader" class="icon-close" aria-label="关闭阅读设置" data-icon="close"></button>
+      </div>
+      <div class="reader-settings-body">
+        <div class="rs-group">
+          <div class="rs-label">护眼主题</div>
+          <div class="rs-row cols-3">
+            <button type="button" class="rs-theme-btn theme-night" data-rtheme="night">
+              <span class="rs-swatch"></span>
+              <span>深夜雪馆</span>
+            </button>
+            <button type="button" class="rs-theme-btn theme-parchment" data-rtheme="parchment">
+              <span class="rs-swatch"></span>
+              <span>暖纸书卷</span>
+            </button>
+            <button type="button" class="rs-theme-btn theme-charcoal" data-rtheme="charcoal">
+              <span class="rs-swatch"></span>
+              <span>柔墨护眼</span>
+            </button>
+          </div>
+        </div>
+        <div class="rs-group">
+          <div class="rs-label">正文字号 <span id="rs-size-val" class="rs-val">17px</span></div>
+          <div class="rs-row cols-4">
+            <button type="button" class="rs-chip" data-rsize="0">小 15</button>
+            <button type="button" class="rs-chip" data-rsize="1">适中 17</button>
+            <button type="button" class="rs-chip" data-rsize="2">偏大 19</button>
+            <button type="button" class="rs-chip" data-rsize="3">特大 21</button>
+          </div>
+        </div>
+        <div class="rs-group">
+          <div class="rs-label">字体风格</div>
+          <div class="rs-row cols-2">
+            <button type="button" class="rs-chip" data-rfont="serif">书卷衬线（宋体）</button>
+            <button type="button" class="rs-chip" data-rfont="sans">黑体清爽（无衬线）</button>
+          </div>
+        </div>
+        <div class="rs-group">
+          <div class="rs-label">行距密度</div>
+          <div class="rs-row cols-3">
+            <button type="button" class="rs-chip" data-rlh="0">紧凑 1.75</button>
+            <button type="button" class="rs-chip" data-rlh="1">舒适 1.95</button>
+            <button type="button" class="rs-chip" data-rlh="2">宽松 2.15</button>
+          </div>
+        </div>
+        <div class="rs-group rs-switch-row">
+          <div>
+            <div class="rs-label" style="margin:0">段落首行缩进</div>
+            <div class="rs-sub">仅缩进叙述段落，对白保持齐左易扫读</div>
+          </div>
+          <button type="button" id="btn-toggle-indent" class="rs-switch" role="switch" aria-checked="false">
+            <span class="rs-switch-knob"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主游戏界面 -->
+  <div id="game-app" class="game-app hidden">
+    <header id="top-bar" class="top-bar">
+      <div class="reading-progress-track" aria-hidden="true">
+        <div id="reading-progress" class="reading-progress-fill" style="width: 6%"></div>
+      </div>
+      <div class="top-meta">
+        <div class="top-title-row">
+          <button id="btn-back-title" class="mini-link" title="返回标题画面">
+            <span class="svg-ico sm" data-icon="back"></span>
+            <span>标题</span>
+          </button>
+          <span id="hud-chapter" class="chapter-badge">第 1 章</span>
+          <span id="hud-time" class="time-pill">1999/12/31 15:10</span>
+          <span id="hud-weather" class="weather-pill">大雪初降</span>
+        </div>
+        <button type="button" id="btn-snowman-rhyme" class="snowman-strip-wrap" title="点击查看《十雪人》童谣">
+          <span id="snowman-strip" class="snowman-strip" aria-label="剩余雪人计数"></span>
+          <span id="snowman-count" class="snowman-count">10 / 10</span>
+        </button>
+      </div>
+      <div class="top-actions desktop-only">
+        <button id="btn-open-reader-desk" class="top-icon-btn" title="阅读设置" aria-label="打开阅读设置">Aa</button>
+        <button id="btn-open-saves" class="top-icon-btn" title="手动存档 / 读档" aria-label="打开存档槽">
+          <span class="svg-ico sm" data-icon="save"></span>
+          <span>存档</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="game-body">
+      <main id="story-stage" class="story-stage">
+        <article id="scene-card" class="scene-card">
+          <div id="scene-illust-wrap" class="scene-illust-wrap hidden" role="button" tabindex="0" aria-label="点击放大查看场景插画">
+            <img id="scene-illust" class="scene-illust" alt="场景插画" />
+            <div class="scene-illust-shade" aria-hidden="true"></div>
+            <span class="illust-zoom-hint" aria-hidden="true">查看大图</span>
+          </div>
+          <div class="scene-inner">
+            <div id="scene-act-label" class="scene-act-label hidden"></div>
+            <div id="scene-banner" class="scene-banner hidden"></div>
+            <h2 id="scene-title" class="scene-title"></h2>
+            <div id="scene-text" class="scene-text"></div>
+            <div id="present-box" class="present-box hidden"></div>
+            <div id="choice-list" class="choice-list"></div>
+            <div id="ending-card" class="ending-card hidden"></div>
+          </div>
+        </article>
+      </main>
+
+      <!-- 移动端抽屉遮罩 -->
+      <div id="panel-backdrop" class="panel-backdrop"></div>
+
+      <!-- 桌面常驻侧边栏 / 移动端滑出抽屉 -->
+      <aside id="side-panel" class="side-panel" aria-label="案件档案面板">
+        <div class="panel-head">
+          <span class="panel-head-title">十方馆案卷</span>
+          <div class="panel-head-tools">
+            <button id="btn-font-dec" class="font-btn" title="缩小正文字号" aria-label="缩小字号">A-</button>
+            <button id="btn-font-inc" class="font-btn" title="放大正文字号" aria-label="放大字号">A+</button>
+            <button id="btn-close-panel" class="icon-close mobile-only" aria-label="关闭档案面板" data-icon="close"></button>
+          </div>
+        </div>
+        <nav class="panel-tabs" role="tablist">
+          <button class="ptab active" data-tab="guests" role="tab">档案</button>
+          <button class="ptab" data-tab="clues" role="tab">证物<span id="tab-clue-count" class="tab-num">0</span></button>
+          <button class="ptab" data-tab="deductions" role="tab">推理<span id="tab-ded-count" class="tab-num">0/14</span></button>
+          <button class="ptab" data-tab="timeline" role="tab">时间</button>
+          <button class="ptab" data-tab="rhyme" role="tab">童谣</button>
+        </nav>
+        <div id="panel-content" class="panel-content"></div>
+      </aside>
+    </div>
+
+    <!-- 移动端拇指区底部工具栏 -->
+    <nav id="mobile-dock" class="mobile-dock" aria-label="快捷工具栏">
+      <button type="button" class="dock-btn" data-dock="guests">
+        <span class="dock-ico svg-ico" data-icon="guests"></span>
+        <span class="dock-lbl">档案</span>
+      </button>
+      <button type="button" class="dock-btn" data-dock="deductions">
+        <span class="dock-ico svg-ico" data-icon="deductions"></span>
+        <span class="dock-lbl">推理</span>
+        <span id="dock-unread-dot" class="dock-unread-dot hidden"></span>
+      </button>
+      <button type="button" class="dock-btn" data-dock="timeline">
+        <span class="dock-ico svg-ico" data-icon="timeline"></span>
+        <span class="dock-lbl">时间</span>
+      </button>
+      <button type="button" class="dock-btn" data-dock="saves">
+        <span class="dock-ico svg-ico" data-icon="save"></span>
+        <span class="dock-lbl">存档</span>
+      </button>
+      <button type="button" class="dock-btn" data-dock="reader">
+        <span class="dock-ico dock-aa">Aa</span>
+        <span class="dock-lbl">阅读</span>
+      </button>
+    </nav>
+
+    <!-- 回到顶部悬浮按钮 -->
+    <button type="button" id="btn-scroll-top" class="scroll-top-btn hidden" aria-label="回到本节顶部" title="回到顶部" data-icon="top"></button>
+  </div>
+
+  <!-- 图片灯箱放大弹层 -->
+  <div id="lightbox-modal" class="modal-backdrop lightbox-modal hidden" role="dialog" aria-modal="true" aria-label="查看大图">
+    <div class="lightbox-card">
+      <button type="button" id="btn-close-lightbox" class="icon-close lightbox-close" aria-label="关闭大图" data-icon="close"></button>
+      <img id="lightbox-img" class="lightbox-img" alt="放大查看" />
+      <div id="lightbox-caption" class="lightbox-caption"></div>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast-host" class="toast-host" aria-live="polite"></div>
+
+  <!-- 仅在 ?dev=1 时挂载的调试条 -->
+  <div id="dev-bar" class="dev-bar hidden"></div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "ten-snowmen",
+  "version": "1.0.0",
+  "description": "《十雪人 · 1999跨年夜》——阿加莎《无人生还》启发改编的零依赖交互悬疑文字推理游戏，支持独立部署与嘟嘟噜噜云端微应用。",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "pack": "node scripts/pack-dudululu.mjs"
+  }
+}
