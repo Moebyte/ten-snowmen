@@ -431,11 +431,15 @@ export class GameRenderer {
       btn.addEventListener('click', () => {
         const act = btn.dataset.dock;
         if (act === 'saves') {
+          this.closePanel();
+          this.closeAllModals();
           this.renderSaveSlots(true);
           this.els.saveModal?.classList.remove('hidden');
           return;
         }
         if (act === 'reader') {
+          this.closePanel();
+          this.closeAllModals();
           this.applyReaderPrefs();
           this.els.readerModal?.classList.remove('hidden');
           return;
@@ -605,7 +609,15 @@ export class GameRenderer {
     this.els.lightboxModal?.classList.add('hidden');
   }
 
+  closeAllModals() {
+    this.els.galleryModal?.classList.add('hidden');
+    this.els.saveModal?.classList.add('hidden');
+    this.els.readerModal?.classList.add('hidden');
+    this.els.lightboxModal?.classList.add('hidden');
+  }
+
   openPanel() {
+    this.closeAllModals();
     this.hasUnread = false;
     this.els.dockUnreadDot?.classList.add('hidden');
     this.els.sidePanel?.classList.add('open');

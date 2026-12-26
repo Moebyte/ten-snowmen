@@ -43,98 +43,6 @@
     </div>
   </section>
 
-  <!-- 结局图鉴弹层 -->
-  <div id="gallery-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gallery-title">
-    <div class="modal-box">
-      <div class="modal-head">
-        <h2 id="gallery-title">结局图鉴</h2>
-        <button id="btn-close-gallery" class="icon-close" aria-label="关闭图鉴" data-icon="close"></button>
-      </div>
-      <div id="gallery-list" class="gallery-list"></div>
-    </div>
-  </div>
-
-  <!-- 手动存档槽弹层 -->
-  <div id="save-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
-    <div class="modal-box">
-      <div class="modal-head">
-        <h2 id="save-modal-title">档案与手动存档</h2>
-        <button id="btn-close-saves" class="icon-close" aria-label="关闭存档窗口" data-icon="close"></button>
-      </div>
-      <div id="save-slot-list" class="save-slot-list"></div>
-    </div>
-  </div>
-
-  <!-- 阅读设置弹层（Aa） -->
-  <div id="reader-modal" class="modal-backdrop sheet-mode hidden" role="dialog" aria-modal="true" aria-labelledby="reader-modal-title">
-    <div class="modal-box reader-sheet">
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="modal-head">
-        <h2 id="reader-modal-title">阅读设置</h2>
-        <button id="btn-close-reader" class="icon-close" aria-label="关闭阅读设置" data-icon="close"></button>
-      </div>
-      <div class="reader-settings-body">
-        <div class="rs-group">
-          <div class="rs-label">阅读方式 <span class="rs-val">手机推荐单屏翻页</span></div>
-          <div class="rs-row cols-2">
-            <button type="button" class="rs-chip" data-rmode="paged">翻页（单屏不滚）</button>
-            <button type="button" class="rs-chip" data-rmode="scroll">上下滚动</button>
-          </div>
-        </div>
-        <div class="rs-group">
-          <div class="rs-label">护眼主题</div>
-          <div class="rs-row cols-3">
-            <button type="button" class="rs-theme-btn theme-night" data-rtheme="night">
-              <span class="rs-swatch"></span>
-              <span>深夜雪馆</span>
-            </button>
-            <button type="button" class="rs-theme-btn theme-parchment" data-rtheme="parchment">
-              <span class="rs-swatch"></span>
-              <span>暖纸书卷</span>
-            </button>
-            <button type="button" class="rs-theme-btn theme-charcoal" data-rtheme="charcoal">
-              <span class="rs-swatch"></span>
-              <span>柔墨护眼</span>
-            </button>
-          </div>
-        </div>
-        <div class="rs-group">
-          <div class="rs-label">正文字号 <span id="rs-size-val" class="rs-val">17px</span></div>
-          <div class="rs-row cols-4">
-            <button type="button" class="rs-chip" data-rsize="0">小 15</button>
-            <button type="button" class="rs-chip" data-rsize="1">适中 17</button>
-            <button type="button" class="rs-chip" data-rsize="2">偏大 19</button>
-            <button type="button" class="rs-chip" data-rsize="3">特大 21</button>
-          </div>
-        </div>
-        <div class="rs-group">
-          <div class="rs-label">字体风格</div>
-          <div class="rs-row cols-2">
-            <button type="button" class="rs-chip" data-rfont="serif">书卷衬线（宋体）</button>
-            <button type="button" class="rs-chip" data-rfont="sans">黑体清爽（无衬线）</button>
-          </div>
-        </div>
-        <div class="rs-group">
-          <div class="rs-label">行距密度</div>
-          <div class="rs-row cols-3">
-            <button type="button" class="rs-chip" data-rlh="0">紧凑 1.75</button>
-            <button type="button" class="rs-chip" data-rlh="1">舒适 1.95</button>
-            <button type="button" class="rs-chip" data-rlh="2">宽松 2.15</button>
-          </div>
-        </div>
-        <div class="rs-group rs-switch-row">
-          <div>
-            <div class="rs-label" style="margin:0">段落首行缩进</div>
-            <div class="rs-sub">仅缩进叙述段落，对白保持齐左易扫读</div>
-          </div>
-          <button type="button" id="btn-toggle-indent" class="rs-switch" role="switch" aria-checked="false">
-            <span class="rs-switch-knob"></span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- 主游戏界面 -->
   <div id="game-app" class="game-app hidden">
     <header id="top-bar" class="top-bar">
@@ -248,6 +156,98 @@
 
     <!-- 回到顶部悬浮按钮 -->
     <button type="button" id="btn-scroll-top" class="scroll-top-btn hidden" aria-label="回到本节顶部" title="回到顶部" data-icon="top"></button>
+  </div>
+
+  <!-- 结局图鉴弹层 -->
+  <div id="gallery-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gallery-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="gallery-title">结局图鉴</h2>
+        <button id="btn-close-gallery" class="icon-close" aria-label="关闭图鉴" data-icon="close"></button>
+      </div>
+      <div id="gallery-list" class="gallery-list"></div>
+    </div>
+  </div>
+
+  <!-- 手动存档槽弹层 -->
+  <div id="save-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="save-modal-title">档案与手动存档</h2>
+        <button id="btn-close-saves" class="icon-close" aria-label="关闭存档窗口" data-icon="close"></button>
+      </div>
+      <div id="save-slot-list" class="save-slot-list"></div>
+    </div>
+  </div>
+
+  <!-- 阅读设置弹层（Aa） -->
+  <div id="reader-modal" class="modal-backdrop sheet-mode hidden" role="dialog" aria-modal="true" aria-labelledby="reader-modal-title">
+    <div class="modal-box reader-sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-head">
+        <h2 id="reader-modal-title">阅读设置</h2>
+        <button id="btn-close-reader" class="icon-close" aria-label="关闭阅读设置" data-icon="close"></button>
+      </div>
+      <div class="reader-settings-body">
+        <div class="rs-group">
+          <div class="rs-label">阅读方式 <span class="rs-val">手机推荐单屏翻页</span></div>
+          <div class="rs-row cols-2">
+            <button type="button" class="rs-chip" data-rmode="paged">翻页（单屏不滚）</button>
+            <button type="button" class="rs-chip" data-rmode="scroll">上下滚动</button>
+          </div>
+        </div>
+        <div class="rs-group">
+          <div class="rs-label">护眼主题</div>
+          <div class="rs-row cols-3">
+            <button type="button" class="rs-theme-btn theme-night" data-rtheme="night">
+              <span class="rs-swatch"></span>
+              <span>深夜雪馆</span>
+            </button>
+            <button type="button" class="rs-theme-btn theme-parchment" data-rtheme="parchment">
+              <span class="rs-swatch"></span>
+              <span>暖纸书卷</span>
+            </button>
+            <button type="button" class="rs-theme-btn theme-charcoal" data-rtheme="charcoal">
+              <span class="rs-swatch"></span>
+              <span>柔墨护眼</span>
+            </button>
+          </div>
+        </div>
+        <div class="rs-group">
+          <div class="rs-label">正文字号 <span id="rs-size-val" class="rs-val">17px</span></div>
+          <div class="rs-row cols-4">
+            <button type="button" class="rs-chip" data-rsize="0">小 15</button>
+            <button type="button" class="rs-chip" data-rsize="1">适中 17</button>
+            <button type="button" class="rs-chip" data-rsize="2">偏大 19</button>
+            <button type="button" class="rs-chip" data-rsize="3">特大 21</button>
+          </div>
+        </div>
+        <div class="rs-group">
+          <div class="rs-label">字体风格</div>
+          <div class="rs-row cols-2">
+            <button type="button" class="rs-chip" data-rfont="serif">书卷衬线（宋体）</button>
+            <button type="button" class="rs-chip" data-rfont="sans">黑体清爽（无衬线）</button>
+          </div>
+        </div>
+        <div class="rs-group">
+          <div class="rs-label">行距密度</div>
+          <div class="rs-row cols-3">
+            <button type="button" class="rs-chip" data-rlh="0">紧凑 1.75</button>
+            <button type="button" class="rs-chip" data-rlh="1">舒适 1.95</button>
+            <button type="button" class="rs-chip" data-rlh="2">宽松 2.15</button>
+          </div>
+        </div>
+        <div class="rs-group rs-switch-row">
+          <div>
+            <div class="rs-label" style="margin:0">段落首行缩进</div>
+            <div class="rs-sub">仅缩进叙述段落，对白保持齐左易扫读</div>
+          </div>
+          <button type="button" id="btn-toggle-indent" class="rs-switch" role="switch" aria-checked="false">
+            <span class="rs-switch-knob"></span>
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- 图片灯箱放大弹层 -->

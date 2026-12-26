@@ -980,7 +980,12 @@ body.fx-blackout-flicker {
   padding: 14px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  display: grid;
+  -webkit-overflow-scrolling: touch;
+  background-color: var(--surface);
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
   gap: 10px;
 }
 
@@ -991,6 +996,7 @@ body.fx-blackout-flicker {
   padding: 8px 10px;
   border-radius: 9px;
   background: var(--chip-bg);
+  flex-shrink: 0;
 }
 
 .save-slot-card {
@@ -998,6 +1004,7 @@ body.fx-blackout-flicker {
   border-radius: 12px;
   padding: 12px;
   background: var(--chip-bg);
+  flex-shrink: 0;
 }
 
 .save-slot-card.filled {
@@ -1768,12 +1775,16 @@ html.in-game.paged-mode .scroll-top-btn {
   margin-right: 6px;
 }
 
-/* ===== 模态框与阅读设置底部弹层 ===== */
+/* ===== 模态框与阅读设置弹层 ===== */
 .modal-backdrop {
   position: fixed;
   top: 0; right: 0; bottom: 0; left: 0;
   inset: 0;
-  z-index: 60;
+  width: 100%;
+  height: 100%;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 70;
   background: var(--backdrop);
   display: flex;
   align-items: center;
@@ -1782,17 +1793,23 @@ html.in-game.paged-mode .scroll-top-btn {
 }
 
 .modal-backdrop.sheet-mode {
-  align-items: flex-end;
-  padding: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
 }
 
 .modal-box {
+  position: relative;
+  z-index: 72;
   width: 100%;
   max-width: 500px;
+  max-height: 82vh;
   max-height: 82dvh;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   background: var(--surface);
+  background-color: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: 18px;
   box-shadow: var(--shadow);
@@ -1800,24 +1817,14 @@ html.in-game.paged-mode .scroll-top-btn {
 }
 
 .reader-sheet {
-  max-width: 560px;
-  border-radius: 20px 20px 0 0;
-  border-bottom: none;
-  padding-bottom: env(safe-area-inset-bottom);
-  animation: sheetUp 0.2s ease;
-}
-
-@keyframes sheetUp {
-  from { transform: translateY(18px); }
-  to { transform: translateY(0); }
+  max-width: 480px;
+  border-radius: 18px;
+  border-bottom: 1px solid var(--line-strong);
+  padding-bottom: 0;
 }
 
 .sheet-handle {
-  width: 38px;
-  height: 4px;
-  border-radius: 99px;
-  background: var(--line-strong);
-  margin: 9px auto 2px;
+  display: none;
 }
 
 .modal-head {
@@ -1826,6 +1833,8 @@ html.in-game.paged-mode .scroll-top-btn {
   justify-content: space-between;
   padding: 12px 16px;
   border-bottom: 1px solid var(--line);
+  background-color: var(--surface);
+  flex-shrink: 0;
 }
 
 .modal-head h2 {
@@ -1847,13 +1856,18 @@ html.in-game.paged-mode .scroll-top-btn {
 
 .reader-settings-body {
   padding: 14px 16px 20px;
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  background-color: var(--surface);
   gap: 15px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
-.rs-group { display: grid; gap: 7px; }
+.rs-group { display: grid; gap: 7px; flex-shrink: 0; }
 
 .rs-label {
   font-size: 12px;
@@ -1963,7 +1977,12 @@ html.in-game.paged-mode .scroll-top-btn {
   padding: 14px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  display: grid;
+  -webkit-overflow-scrolling: touch;
+  background-color: var(--surface);
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
   gap: 10px;
 }
 
@@ -1972,6 +1991,7 @@ html.in-game.paged-mode .scroll-top-btn {
   border-radius: 12px;
   padding: 12px;
   background: var(--chip-bg);
+  flex-shrink: 0;
 }
 
 .gallery-item.unlocked {
